@@ -1,0 +1,14 @@
+[project]
+name = "retail-demand-stock-planner"
+version = "1.0.0"
+description = "Forecast next month's retail demand (M5 / Walmart) and plan safety stock, reorder points and stock-out risk."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.ruff]
+line-length = 110

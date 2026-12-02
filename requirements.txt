@@ -1,0 +1,11 @@
+pandas>=2.2
+numpy>=1.26
+pyarrow>=15
+lightgbm>=4.3
+duckdb>=1.1
+pyyaml>=6.0
+python-dateutil>=2.8
+streamlit>=1.50
+plotly>=5.22
+pytest>=8.0
+kaggle>=1.6

@@ -1,0 +1,24 @@
+# data (the M5 files are ~450 MB and Kaggle's terms don't allow re-sharing them)
+data/raw/*
+!data/raw/.gitkeep
+data/sample/
+data/*.duckdb
+data/*.duckdb.wal
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# secrets
+kaggle.json
+.streamlit/secrets.toml

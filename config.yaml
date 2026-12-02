@@ -1,0 +1,66 @@
+# =====================================================================
+#  Retail Demand Forecast & Stock Planner - configuration
+# =====================================================================
+# Every number the pipeline uses lives here, so experiments are
+# reproducible and nothing is hidden inside the code.
+
+data:
+  # Folder with the Kaggle M5 files (calendar.csv, sell_prices.csv,
+  # sales_train_evaluation.csv or sales_train_validation.csv).
+  raw_dir: data/raw
+  # Synthetic test data (only used by `--test-data` / automated tests).
+  sample_dir: data/sample
+  # DuckDB file that holds the cleaned data, forecasts and stock plan.
+  warehouse: data/warehouse.duckdb
+
+  # The full M5 set is 30,490 series x 1,941 days (~59M rows). To keep
+  # the project laptop-friendly we model a slice of it. Use [] for "all".
+  stores: [CA_1]            # e.g. [CA_1, TX_1, WI_1] or [] for all 10 stores
+  categories: []            # e.g. [HOUSEHOLD] or [] for FOODS, HOUSEHOLD, HOBBIES
+  history_days: 730         # days of history used for training (2 years)
+
+forecast:
+  horizon_days: 28          # "next month" = the next 28 days (M5 standard)
+  lags: [28, 35, 42, 49, 56, 364]
+  rolling_windows: [7, 14, 28, 56]
+  random_seed: 42
+  # Tuned on the real M5 data (store CA_1) - see README "Model tuning".
+  lightgbm:
+    objective: tweedie      # suits zero-heavy, count-like retail sales
+    tweedie_variance_power: 1.1
+    learning_rate: 0.03
+    num_leaves: 255
+    min_data_in_leaf: 255
+    feature_fraction: 0.5
+    bagging_fraction: 0.7
+    bagging_freq: 1
+    lambda_l2: 0.1
+    num_boost_round: 2000
+    early_stopping_rounds: 100
+
+inventory:
+  # Service level = probability of NOT running out during a replenishment
+  # cycle. Set per ABC class: the top sellers get the highest protection.
+  service_level_by_abc: {A: 0.98, B: 0.95, C: 0.90}
+  abc_thresholds: {A: 0.80, B: 0.95}   # cumulative revenue share cut-offs
+
+  # Supplier lead time (days from placing an order to stock on shelf).
+  lead_time_days_by_category: {FOODS: 5, HOUSEHOLD: 7, HOBBIES: 10}
+  lead_time_std_days_by_category: {FOODS: 1.0, HOUSEHOLD: 1.5, HOBBIES: 2.5}
+  review_period_days: 7     # how often the planner checks stock
+  overstock_days_of_cover: 60
+  # Flag products with no sales for this many days ("check supply"): in the
+  # back-test, ~90% of them sold again within a month (long stock-outs, not
+  # delistings), so we keep the forecast and ask a planner to confirm.
+  flag_no_sales_days: 56
+
+  # M5 has NO inventory data, so current on-hand stock is simulated
+  # (reproducibly) unless you provide data/raw/inventory.csv with
+  # columns: store_id, item_id, on_hand
+  simulate_on_hand:
+    seed: 7
+    min_days_of_cover: 5      # most products: uniform 5..55 days of stock
+    max_days_of_cover: 55
+    min_units: 2              # a stocked shelf always shows at least 2 units
+    zero_stock_share: 0.03    # some shelves are already empty
+    overstock_share: 0.08     # some products have far too much stock
